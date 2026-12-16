@@ -1,0 +1,66 @@
+# Production overrides for the GCP VM. Secrets come from .env (not committed).
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    depends_on:
+      - gateway
+    networks:
+      - tradebench
+
+  redpanda:
+    restart: unless-stopped
+    ports: !reset []
+  timescaledb:
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+  redis:
+    restart: unless-stopped
+    ports: !reset []
+  minio:
+    restart: unless-stopped
+    ports: !reset []
+    environment:
+      MINIO_ROOT_PASSWORD: ${MINIO_PASSWORD}
+  gateway:
+    restart: unless-stopped
+    ports: !override ["127.0.0.1:8080:8080"]
+    environment:
+      JWT_SECRET: ${JWT_SECRET}
+  submission:
+    restart: unless-stopped
+    ports: !reset []
+    environment:
+      MINIO_SECRET_KEY: ${MINIO_PASSWORD}
+  sandbox:
+    restart: unless-stopped
+    environment:
+      MINIO_SECRET_KEY: ${MINIO_PASSWORD}
+      SANDBOX_RUNTIME: runsc
+      SANDBOX_MAX_CONCURRENT: "1"
+  bots:
+    restart: unless-stopped
+  dummy-orderbook:
+    restart: unless-stopped
+    ports: !override ["127.0.0.1:8089:8080"]
+  ingester:
+    restart: unless-stopped
+    ports: !override ["127.0.0.1:8084:8084"]
+    environment:
+      TIMESCALE_DSN: postgres://tradebench:${DB_PASSWORD}@timescaledb:5432/tradebench?sslmode=disable
+  leaderboard:
+    restart: unless-stopped
+    ports: !override ["127.0.0.1:8085:8085"]
+  scorer:
+    restart: unless-stopped
+    ports: !override ["127.0.0.1:8086:8086"]
+
+volumes:
+  caddy-data: null

@@ -1,0 +1,4 @@
+api.tradebench.sudolife.in {
+	encode gzip
+	reverse_proxy gateway:8080
+}
